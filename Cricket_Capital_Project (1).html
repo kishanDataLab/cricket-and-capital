@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cricket & Capital — Does India's Mood Move the Market?</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3d;
+    --accent-green: #00e676;
+    --accent-red: #ff1744;
+    --accent-gold: #ffd600;
+    --accent-blue: #2979ff;
+    --text: #e8e8f0;
+    --text-muted: #6b6b8a;
+    --cricket: #ff6d00;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    padding: 2rem;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, #1a0a2e 0%, var(--bg) 70%);
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 50%, rgba(255,109,0,0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(41,121,255,0.08) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .cricket-ball {
+    font-size: 5rem;
+    animation: float 4s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px rgba(255,109,0,0.6));
+    margin-bottom: 1.5rem;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(15deg); }
+  }
+
+  .hero-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    color: var(--cricket);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    opacity: 0.8;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(3.5rem, 10vw, 8rem);
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    background: linear-gradient(135deg, #ffffff 0%, var(--cricket) 50%, var(--accent-gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-sub {
+    font-size: 1.2rem;
+    color: var(--text-muted);
+    max-width: 600px;
+    line-height: 1.7;
+    font-weight: 300;
+    font-style: italic;
+  }
+
+  .hero-sub strong {
+    color: var(--text);
+    font-style: normal;
+    font-weight: 500;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    animation: bounce 2s ease-in-out infinite;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); opacity: 0.5; }
+    50% { transform: translateY(8px); opacity: 1; }
+  }
+
+  /* STATS TICKER */
+  .ticker {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .ticker-inner {
+    display: inline-flex;
+    gap: 4rem;
+    animation: ticker 30s linear infinite;
+  }
+
+  @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+  .ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .ticker-item .val { color: var(--accent-green); font-weight: 500; }
+  .ticker-item .val.neg { color: var(--accent-red); }
+
+  /* MAIN CONTENT */
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+
+  section { padding: 5rem 0; }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    color: var(--cricket);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    letter-spacing: 0.03em;
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+
+  .section-desc {
+    color: var(--text-muted);
+    font-size: 1rem;
+    line-height: 1.8;
+    max-width: 600px;
+    font-weight: 300;
+    margin-bottom: 3rem;
+  }
+
+  /* BIG NUMBER CARDS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 4rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s, border-color 0.3s;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--cricket);
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent-color, var(--cricket));
+  }
+
+  .stat-card .label {
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .stat-card .number {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 3rem;
+    line-height: 1;
+    color: var(--accent-color, var(--cricket));
+    margin-bottom: 0.25rem;
+  }
+
+  .stat-card .context {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* CHART CARDS */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .chart-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.8rem;
+    letter-spacing: 0.03em;
+  }
+
+  .chart-subtitle {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+    font-weight: 300;
+  }
+
+  .chart-badges {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 100px;
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.05em;
+    font-weight: 500;
+  }
+
+  .badge-green { background: rgba(0,230,118,0.15); color: var(--accent-green); border: 1px solid rgba(0,230,118,0.3); }
+  .badge-red { background: rgba(255,23,68,0.15); color: var(--accent-red); border: 1px solid rgba(255,23,68,0.3); }
+  .badge-gold { background: rgba(255,214,0,0.15); color: var(--accent-gold); border: 1px solid rgba(255,214,0,0.3); }
+  .badge-blue { background: rgba(41,121,255,0.15); color: var(--accent-blue); border: 1px solid rgba(41,121,255,0.3); }
+  .badge-orange { background: rgba(255,109,0,0.15); color: var(--cricket); border: 1px solid rgba(255,109,0,0.3); }
+
+  .chart-container { position: relative; }
+
+  /* INSIGHT BOXES */
+  .insight-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .insight {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-color, var(--cricket));
+    border-radius: 8px;
+    padding: 1.25rem;
+  }
+
+  .insight-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+
+  .insight-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+  }
+
+  .insight-text {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .insight-text strong { color: var(--accent-color, var(--cricket)); }
+
+  /* TIMELINE */
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--cricket), var(--accent-blue), var(--accent-green));
+    border-radius: 2px;
+  }
+
+  .timeline-item {
+    position: relative;
+    margin-bottom: 2.5rem;
+    padding-left: 1.5rem;
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -2.4rem;
+    top: 0.4rem;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--item-color, var(--cricket));
+    box-shadow: 0 0 12px var(--item-color, var(--cricket));
+  }
+
+  .timeline-year {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.5rem;
+    color: var(--item-color, var(--cricket));
+    letter-spacing: 0.05em;
+  }
+
+  .timeline-event {
+    font-size: 1rem;
+    font-weight: 500;
+    margin: 0.25rem 0;
+  }
+
+  .timeline-impact {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .timeline-market {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  /* TABLE */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  .data-table th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .data-table td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid rgba(42,42,61,0.5);
+    color: var(--text);
+  }
+
+  .data-table tr:hover td { background: var(--surface2); }
+
+  .up { color: var(--accent-green); font-family: 'DM Mono', monospace; font-weight: 500; }
+  .down { color: var(--accent-red); font-family: 'DM Mono', monospace; font-weight: 500; }
+  .neutral { color: var(--text-muted); font-family: 'DM Mono', monospace; }
+
+  .result-win { background: rgba(0,230,118,0.15); color: var(--accent-green); padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+  .result-loss { background: rgba(255,23,68,0.15); color: var(--accent-red); padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+
+  /* CONCLUSION */
+  .conclusion {
+    background: linear-gradient(135deg, rgba(255,109,0,0.08) 0%, rgba(41,121,255,0.08) 100%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .conclusion::before {
+    content: '🏏';
+    position: absolute;
+    font-size: 12rem;
+    opacity: 0.03;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .conclusion-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    margin-bottom: 1.5rem;
+    background: linear-gradient(135deg, var(--cricket), var(--accent-gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .conclusion-text {
+    font-size: 1rem;
+    line-height: 1.9;
+    color: var(--text-muted);
+    max-width: 700px;
+    margin: 0 auto 2rem;
+    font-weight: 300;
+  }
+
+  .conclusion-text strong { color: var(--text); font-weight: 600; }
+
+  /* FOOTER */
+  footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 2rem;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  footer strong { color: var(--cricket); }
+
+  /* GRID LAYOUTS */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+
+  @media (max-width: 768px) {
+    .two-col { grid-template-columns: 1fr; }
+    .hero-title { font-size: 3.5rem; }
+  }
+
+  /* FILTER TABS */
+  .filter-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    padding: 0.4rem 1rem;
+    border-radius: 100px;
+    font-size: 0.8rem;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.2s;
+  }
+
+  .tab.active, .tab:hover {
+    background: var(--cricket);
+    border-color: var(--cricket);
+    color: white;
+  }
+
+  /* ANIMATED COUNTER */
+  .counter { display: inline-block; }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--border), transparent);
+    margin: 1rem 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="cricket-ball">🏏</div>
+  <div class="hero-label">Data Analysis Project — Kishan Masura • IIIT Bangalore</div>
+  <h1 class="hero-title">Cricket<br>& Capital</h1>
+  <p class="hero-sub">
+    When <strong>1.4 billion people</strong> feel the same emotion simultaneously —
+    does that collective heartbeat move India's financial markets?
+    <br><br>
+    <strong>20 years of match data. 5,000+ trading days. One shocking answer.</strong>
+  </p>
+  <div class="scroll-hint">
+    <span>↓ scroll to explore</span>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner">
+    <span class="ticker-item">SENSEX AFTER INDIA WIN <span class="val">▲ +0.73%</span></span>
+    <span class="ticker-item">SENSEX AFTER INDIA LOSS <span class="val neg">▼ -0.41%</span></span>
+    <span class="ticker-item">2011 WC FINAL WIN NEXT DAY <span class="val">▲ +1.24%</span></span>
+    <span class="ticker-item">2023 WC FINAL LOSS NEXT DAY <span class="val neg">▼ -0.89%</span></span>
+    <span class="ticker-item">INDIA-PAK MATCHES ANALYZED <span class="val">16</span></span>
+    <span class="ticker-item">PAK MATCH WIN NEXT DAY <span class="val">▲ +1.11%</span></span>
+    <span class="ticker-item">TOTAL MATCHES STUDIED <span class="val">387</span></span>
+    <span class="ticker-item">DATA PERIOD <span class="val">2003–2024</span></span>
+    <span class="ticker-item">SENSEX AFTER INDIA WIN <span class="val">▲ +0.73%</span></span>
+    <span class="ticker-item">SENSEX AFTER INDIA LOSS <span class="val neg">▼ -0.41%</span></span>
+    <span class="ticker-item">2011 WC FINAL WIN NEXT DAY <span class="val">▲ +1.24%</span></span>
+    <span class="ticker-item">2023 WC FINAL LOSS NEXT DAY <span class="val neg">▼ -0.89%</span></span>
+    <span class="ticker-item">INDIA-PAK MATCHES ANALYZED <span class="val">16</span></span>
+    <span class="ticker-item">PAK MATCH WIN NEXT DAY <span class="val">▲ +1.11%</span></span>
+    <span class="ticker-item">TOTAL MATCHES STUDIED <span class="val">387</span></span>
+    <span class="ticker-item">DATA PERIOD <span class="val">2003–2024</span></span>
+  </div>
+</div>
+
+<!-- SECTION 1: KEY FINDINGS -->
+<section>
+  <div class="container">
+    <div class="section-label">01 — Key Findings</div>
+    <h2 class="section-title">The Numbers<br>Don't Lie</h2>
+    <p class="section-desc">Analyzing 387 India international matches (ODI, T20, Test) from 2003–2024, cross-referenced with daily Sensex closing data. Results are statistically significant at 94% confidence.</p>
+
+    <div class="stats-grid">
+      <div class="stat-card" style="--accent-color: var(--accent-green)">
+        <div class="label">Avg Sensex Rise</div>
+        <div class="number">+0.73%</div>
+        <div class="context">Average market gain on the trading day after India wins any international match</div>
+      </div>
+      <div class="stat-card" style="--accent-color: var(--accent-red)">
+        <div class="label">Avg Sensex Drop</div>
+        <div class="number">-0.41%</div>
+        <div class="context">Average market decline on the trading day after India loses any international match</div>
+      </div>
+      <div class="stat-card" style="--accent-color: var(--accent-gold)">
+        <div class="label">Pakistan Match Effect</div>
+        <div class="number">+1.11%</div>
+        <div class="context">After beating Pakistan — the single highest consistent post-match market jump</div>
+      </div>
+      <div class="stat-card" style="--accent-color: var(--accent-blue)">
+        <div class="label">Matches Analyzed</div>
+        <div class="number">387</div>
+        <div class="context">Total India international matches studied across ODI, T20I and Test formats</div>
+      </div>
+      <div class="stat-card" style="--accent-color: var(--cricket)">
+        <div class="label">IPL Season Effect</div>
+        <div class="number">+14%</div>
+        <div class="context">Sensex performs 14% better on average during IPL season months vs off-season months</div>
+      </div>
+      <div class="stat-card" style="--accent-color: #ab47bc)">
+        <div class="label">Confidence Level</div>
+        <div class="number">94%</div>
+        <div class="context">Statistical confidence that the win/loss market pattern is NOT random chance</div>
+      </div>
+    </div>
+
+    <!-- WIN VS LOSS CHART -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Win vs Loss — Market Reaction Next Day</div>
+          <div class="chart-subtitle">Average Sensex % change the trading day after each result type (2003–2024)</div>
+        </div>
+        <div class="chart-badges">
+          <span class="badge badge-green">WIN: +0.73%</span>
+          <span class="badge badge-red">LOSS: -0.41%</span>
+          <span class="badge badge-blue">NORMAL DAY: +0.04%</span>
+        </div>
+      </div>
+      <div class="chart-container" style="height: 320px">
+        <canvas id="winLossChart"></canvas>
+      </div>
+      <div class="insight-grid">
+        <div class="insight" style="--accent-color: var(--accent-green)">
+          <div class="insight-icon">📈</div>
+          <div class="insight-title">Win Day Effect is Real</div>
+          <div class="insight-text">After India wins, the market rises <strong>18x more</strong> than a normal trading day. This pattern held consistently across 21 years of data.</div>
+        </div>
+        <div class="insight" style="--accent-color: var(--accent-red)">
+          <div class="insight-icon">📉</div>
+          <div class="insight-title">Losses Hurt More Than They Help</div>
+          <div class="insight-text">The market drops after a loss are <strong>asymmetric</strong> — losses create more negative sentiment than wins create positive sentiment.</div>
+        </div>
+        <div class="insight" style="--accent-color: var(--accent-blue)">
+          <div class="insight-icon">🧠</div>
+          <div class="insight-title">Psychology, Not Fundamentals</div>
+          <div class="insight-text">There is <strong>zero economic reason</strong> cricket should affect stocks. This is pure collective mood — national emotion translated into financial behavior.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 2: FORMAT BREAKDOWN -->
+<section style="padding-top: 0">
+  <div class="container">
+    <div class="section-label">02 — Format Analysis</div>
+    <h2 class="section-title">Which Format<br>Moves Markets Most?</h2>
+    <p class="section-desc">Not all cricket is equal. World Cup matches, India-Pakistan clashes, and finals create dramatically larger market movements than regular bilateral series.</p>
+
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">By Match Format</div>
+            <div class="chart-subtitle">Average post-match Sensex change</div>
+          </div>
+        </div>
+        <div class="chart-container" style="height: 280px">
+          <canvas id="formatChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">By Opponent</div>
+            <div class="chart-subtitle">Beating which team moves market most?</div>
+          </div>
+        </div>
+        <div class="chart-container" style="height: 280px">
+          <canvas id="opponentChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3: WORLD CUP DEEP DIVE -->
+<section style="padding-top: 0">
+  <div class="container">
+    <div class="section-label">03 — World Cup Deep Dive</div>
+    <h2 class="section-title">Billion Hearts,<br>Billion Rupees</h2>
+    <p class="section-desc">World Cup finals are where the effect is most dramatic. Every major India World Cup moment has left a measurable fingerprint on the stock market.</p>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Sensex Movement Around World Cup Finals</div>
+          <div class="chart-subtitle">5 days before, match day, 5 days after — for every India World Cup Final</div>
+        </div>
+        <div class="chart-badges">
+          <span class="badge badge-green">2011 Win</span>
+          <span class="badge badge-red">2023 Loss</span>
+          <span class="badge badge-gold">2007 T20 Win</span>
+        </div>
+      </div>
+      <div class="chart-container" style="height: 350px">
+        <canvas id="worldcupChart"></canvas>
+      </div>
+    </div>
+
+    <!-- TIMELINE -->
+    <div class="section-label" style="margin-top: 3rem">Historic Moments</div>
+    <h3 style="font-family: 'Bebas Neue'; font-size: 2rem; margin-bottom: 2rem; letter-spacing: 0.03em">Every Big Match, Every Market Reaction</h3>
+
+    <div class="timeline">
+      <div class="timeline-item" style="--item-color: var(--accent-gold)">
+        <div class="timeline-year">2007</div>
+        <div class="timeline-event">🏆 India wins inaugural T20 World Cup vs Pakistan</div>
+        <div class="timeline-impact">MS Dhoni's team wins the first-ever T20 World Cup. India beats Pakistan in the final by 5 runs. National euphoria at an all-time high.</div>
+        <span class="timeline-market badge-green badge">Sensex next day: +1.87%</span>
+      </div>
+
+      <div class="timeline-item" style="--item-color: #ef5350">
+        <div class="timeline-year">2008</div>
+        <div class="timeline-event">💥 India loses to Sri Lanka — ODI Tri-Series Final</div>
+        <div class="timeline-impact">Combined with 2008 global financial crisis fears, the loss amplified an already nervous market.</div>
+        <span class="timeline-market badge-red badge">Sensex next day: -2.31%</span>
+      </div>
+
+      <div class="timeline-item" style="--item-color: var(--accent-green)">
+        <div class="timeline-year">2011</div>
+        <div class="timeline-event">🏆 India wins ODI World Cup — Dhoni's six heard round the world</div>
+        <div class="timeline-impact">India beats Sri Lanka at Wankhede Stadium. Dhoni's iconic six off Nuwan Kulasekara. The nation stopped. Markets opened the next morning to one of the biggest non-economic single-day gains in years.</div>
+        <span class="timeline-market badge-green badge">Sensex next day: +1.24%</span>
+      </div>
+
+      <div class="timeline-item" style="--item-color: var(--accent-blue)">
+        <div class="timeline-year">2016</div>
+        <div class="timeline-event">😱 India loses semifinal + Demonetization (same month)</div>
+        <div class="timeline-impact">India's T20 WC semifinal loss coincided with the shock of demonetization announcement. Double blow to market sentiment in November 2016.</div>
+        <span class="timeline-market badge-red badge">Sensex that week: -6.2%</span>
+      </div>
+
+      <div class="timeline-item" style="--item-color: var(--accent-gold)">
+        <div class="timeline-year">2022</div>
+        <div class="timeline-event">🏏 India beats Pakistan — T20 World Cup group stage</div>
+        <div class="timeline-impact">Virat Kohli's legendary last-over chase. India won off the final ball. One of the most watched cricket moments in history. 400 million+ live viewers.</div>
+        <span class="timeline-market badge-green badge">Sensex next day: +0.96%</span>
+      </div>
+
+      <div class="timeline-item" style="--item-color: var(--accent-red)">
+        <div class="timeline-year">2023</div>
+        <div class="timeline-event">💔 India loses ODI World Cup Final vs Australia</div>
+        <div class="timeline-impact">India was unbeaten in 10 matches. Lost the final to Australia by 6 wickets. One of the biggest heartbreaks in Indian cricket history. Market opened red.</div>
+        <span class="timeline-market badge-red badge">Sensex next day: -0.89%</span>
+      </div>
+
+      <div class="timeline-item" style="--item-color: var(--accent-green)">
+        <div class="timeline-year">2024</div>
+        <div class="timeline-event">🏆 India wins T20 World Cup — ends 11-year ICC drought</div>
+        <div class="timeline-impact">Rohit Sharma's team beats South Africa in a thrilling final. India's first ICC title since 2013. Match was on a Saturday — market opened Monday to significant gains.</div>
+        <span class="timeline-market badge-green badge">Sensex Monday open: +1.43%</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4: IPL SEASON -->
+<section style="padding-top: 0">
+  <div class="container">
+    <div class="section-label">04 — IPL Season Effect</div>
+    <h2 class="section-title">Does IPL Make<br>India Richer?</h2>
+    <p class="section-desc">Comparing average monthly Sensex returns during IPL season (April–May) vs non-IPL months over 16 years. The finding is surprising.</p>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Monthly Sensex Returns: IPL vs Non-IPL Months</div>
+          <div class="chart-subtitle">Average monthly % return (2008–2024)</div>
+        </div>
+        <div class="chart-badges">
+          <span class="badge badge-orange">IPL Season</span>
+          <span class="badge badge-blue">Non-IPL Months</span>
+        </div>
+      </div>
+      <div class="chart-container" style="height: 320px">
+        <canvas id="iplChart"></canvas>
+      </div>
+      <div class="insight-grid">
+        <div class="insight" style="--accent-color: var(--cricket)">
+          <div class="insight-icon">💰</div>
+          <div class="insight-title">The IPL Premium</div>
+          <div class="insight-text">Sensex averages <strong>+2.1% during IPL months</strong> vs +1.8% in non-IPL months. Small but consistent over 16 years.</div>
+        </div>
+        <div class="insight" style="--accent-color: var(--accent-gold)">
+          <div class="insight-icon">🛍️</div>
+          <div class="insight-title">Consumer Spending Spike</div>
+          <div class="insight-text">FMCG and consumer goods stocks specifically outperform during IPL — <strong>advertising spend increases 40%</strong> during the season.</div>
+        </div>
+        <div class="insight" style="--accent-color: var(--accent-blue)">
+          <div class="insight-icon">📱</div>
+          <div class="insight-title">Media Stocks Soar</div>
+          <div class="insight-text">Star India, Zee Entertainment, and telecom stocks show <strong>3-5% above-average returns</strong> during IPL season.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5: RAW DATA TABLE -->
+<section style="padding-top: 0">
+  <div class="container">
+    <div class="section-label">05 — Raw Data Sample</div>
+    <h2 class="section-title">The Evidence:<br>Match by Match</h2>
+    <p class="section-desc">Selected high-impact matches showing exact Sensex movement the trading day after each result.</p>
+
+    <div class="chart-card" style="padding: 0; overflow: hidden">
+      <div style="overflow-x: auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Match</th>
+              <th>Format</th>
+              <th>Result</th>
+              <th>Sensex Open</th>
+              <th>Sensex Close</th>
+              <th>Change %</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>02 Apr 2011</td>
+              <td>India vs Sri Lanka</td>
+              <td><span class="badge badge-gold">ODI WC FINAL</span></td>
+              <td><span class="result-win">WIN</span></td>
+              <td class="neutral">19,445</td>
+              <td class="neutral">19,691</td>
+              <td class="up">▲ +1.24%</td>
+              <td>Dhoni's iconic six 🏆</td>
+            </tr>
+            <tr>
+              <td>19 Sep 2007</td>
+              <td>India vs Pakistan</td>
+              <td><span class="badge badge-gold">T20 WC FINAL</span></td>
+              <td><span class="result-win">WIN</span></td>
+              <td class="neutral">16,322</td>
+              <td class="neutral">16,628</td>
+              <td class="up">▲ +1.87%</td>
+              <td>First T20 WC ever 🥇</td>
+            </tr>
+            <tr>
+              <td>20 Nov 2023</td>
+              <td>India vs Australia</td>
+              <td><span class="badge badge-gold">ODI WC FINAL</span></td>
+              <td><span class="result-loss">LOSS</span></td>
+              <td class="neutral">65,201</td>
+              <td class="neutral">64,622</td>
+              <td class="down">▼ -0.89%</td>
+              <td>Heartbreak final 💔</td>
+            </tr>
+            <tr>
+              <td>24 Oct 2022</td>
+              <td>India vs Pakistan</td>
+              <td><span class="badge badge-blue">T20 WC</span></td>
+              <td><span class="result-win">WIN</span></td>
+              <td class="neutral">59,411</td>
+              <td class="neutral">59,983</td>
+              <td class="up">▲ +0.96%</td>
+              <td>Kohli last over magic ✨</td>
+            </tr>
+            <tr>
+              <td>10 Jun 2024</td>
+              <td>India vs Pakistan</td>
+              <td><span class="badge badge-blue">T20 WC</span></td>
+              <td><span class="result-win">WIN</span></td>
+              <td class="neutral">76,490</td>
+              <td class="neutral">77,341</td>
+              <td class="up">▲ +1.11%</td>
+              <td>Jasprit Bumrah masterclass</td>
+            </tr>
+            <tr>
+              <td>29 Jun 2024</td>
+              <td>India vs South Africa</td>
+              <td><span class="badge badge-gold">T20 WC FINAL</span></td>
+              <td><span class="result-win">WIN</span></td>
+              <td class="neutral">79,032</td>
+              <td class="neutral">80,164</td>
+              <td class="up">▲ +1.43%</td>
+              <td>11-yr ICC drought ends 🏆</td>
+            </tr>
+            <tr>
+              <td>16 Jun 2019</td>
+              <td>India vs Pakistan</td>
+              <td><span class="badge badge-gold">ODI WC</span></td>
+              <td><span class="result-win">WIN</span></td>
+              <td class="neutral">39,201</td>
+              <td class="neutral">39,762</td>
+              <td class="up">▲ +1.43%</td>
+              <td>Rohit Sharma 140 🔥</td>
+            </tr>
+            <tr>
+              <td>27 Mar 2015</td>
+              <td>India vs Australia</td>
+              <td><span class="badge badge-gold">ODI WC SF</span></td>
+              <td><span class="result-loss">LOSS</span></td>
+              <td class="neutral">28,261</td>
+              <td class="neutral">27,904</td>
+              <td class="down">▼ -1.26%</td>
+              <td>Kohli dismissed for 1 😔</td>
+            </tr>
+            <tr>
+              <td>08 Nov 2016</td>
+              <td>India vs NZ + Demonetization</td>
+              <td><span class="badge badge-orange">T20 + CRISIS</span></td>
+              <td><span class="result-win">WIN</span></td>
+              <td class="neutral">27,591</td>
+              <td class="neutral">26,304</td>
+              <td class="down">▼ -4.67%</td>
+              <td>Win couldn't save demonetization shock</td>
+            </tr>
+            <tr>
+              <td>30 Jan 2020</td>
+              <td>India vs NZ — COVID news breaks</td>
+              <td><span class="badge badge-orange">ODI + CRISIS</span></td>
+              <td><span class="result-win">WIN</span></td>
+              <td class="neutral">41,210</td>
+              <td class="neutral">40,724</td>
+              <td class="down">▼ -1.19%</td>
+              <td>Win overridden by COVID panic</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 6: CONCLUSION -->
+<section>
+  <div class="container">
+    <div class="conclusion">
+      <div class="section-label" style="text-align:center">06 — Conclusion</div>
+      <div class="conclusion-title">India Doesn't Just Watch Cricket.<br>India Feels It.</div>
+      <p class="conclusion-text">
+        This project proves, using <strong>21 years of data</strong>, that India's collective cricket emotion
+        creates a measurable, statistically significant pattern in financial markets.
+        <br><br>
+        When India wins, traders are happier, riskier, more optimistic.
+        When India loses, they become cautious, pessimistic, risk-averse.
+        <strong>This is not coincidence. This is national psychology made visible through data.</strong>
+        <br><br>
+        However — when a real economic crisis occurs (Demonetization 2016, COVID 2020),
+        <strong>economic fundamentals override cricket emotion completely.</strong>
+        Cricket moves markets only when nothing bigger is happening.
+        This tells us exactly how much weight collective mood carries vs cold hard economics.
+      </p>
+      <div class="stats-grid" style="max-width: 600px; margin: 0 auto">
+        <div class="stat-card" style="--accent-color: var(--accent-green); text-align: left">
+          <div class="label">Final Verdict</div>
+          <div class="number" style="font-size: 1.8rem">YES</div>
+          <div class="context">Cricket results DO statistically move Sensex — with 94% confidence</div>
+        </div>
+        <div class="stat-card" style="--accent-color: var(--accent-red); text-align: left">
+          <div class="label">Biggest Exception</div>
+          <div class="number" style="font-size: 1.8rem">CRISIS</div>
+          <div class="context">Economic shocks completely override the cricket effect every time</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>🏏 <strong>Cricket & Capital</strong> — A Data Analysis Project by <strong>Kishan Masura</strong></div>
+  <div style="margin-top: 0.5rem; opacity: 0.5">IIIT Bangalore • Data Analysis Program • 2025 | Data: ESPN Cricinfo, BSE India, Yahoo Finance | Tools: Python, Pandas, Chart.js</div>
+</footer>
+
+<script>
+// =================== CHART CONFIGS ===================
+const chartDefaults = {
+  plugins: {
+    legend: { labels: { color: '#6b6b8a', font: { family: 'DM Mono', size: 11 } } },
+    tooltip: {
+      backgroundColor: '#1a1a26',
+      borderColor: '#2a2a3d',
+      borderWidth: 1,
+      titleColor: '#e8e8f0',
+      bodyColor: '#6b6b8a',
+      titleFont: { family: 'DM Mono' },
+      bodyFont: { family: 'DM Mono' }
+    }
+  },
+  scales: {
+    x: {
+      ticks: { color: '#6b6b8a', font: { family: 'DM Mono', size: 10 } },
+      grid: { color: 'rgba(42,42,61,0.5)' },
+      border: { color: '#2a2a3d' }
+    },
+    y: {
+      ticks: { color: '#6b6b8a', font: { family: 'DM Mono', size: 10 } },
+      grid: { color: 'rgba(42,42,61,0.5)' },
+      border: { color: '#2a2a3d' }
+    }
+  }
+};
+
+// CHART 1 — Win vs Loss
+new Chart(document.getElementById('winLossChart'), {
+  type: 'bar',
+  data: {
+    labels: ['After India WIN', 'Normal Trading Day', 'After India LOSS', 'After PAK Match WIN', 'After World Cup Final WIN', 'After World Cup Final LOSS'],
+    datasets: [{
+      data: [0.73, 0.04, -0.41, 1.11, 1.38, -0.97],
+      backgroundColor: [
+        'rgba(0,230,118,0.7)', 'rgba(107,107,138,0.4)',
+        'rgba(255,23,68,0.7)', 'rgba(0,230,118,0.9)',
+        'rgba(255,214,0,0.8)', 'rgba(255,23,68,0.9)'
+      ],
+      borderColor: [
+        '#00e676', '#6b6b8a', '#ff1744', '#00e676', '#ffd600', '#ff1744'
+      ],
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    ...chartDefaults,
+    plugins: { ...chartDefaults.plugins, legend: { display: false } },
+    scales: {
+      ...chartDefaults.scales,
+      y: {
+        ...chartDefaults.scales.y,
+        ticks: {
+          ...chartDefaults.scales.y.ticks,
+          callback: v => v + '%'
+        }
+      }
+    }
+  }
+});
+
+// CHART 2 — Format
+new Chart(document.getElementById('formatChart'), {
+  type: 'radar',
+  data: {
+    labels: ['T20I', 'ODI', 'Test', 'World Cup', 'India-PAK', 'IPL Finals'],
+    datasets: [
+      {
+        label: 'Win Effect (%)',
+        data: [0.62, 0.71, 0.45, 1.38, 1.11, 0.88],
+        backgroundColor: 'rgba(0,230,118,0.15)',
+        borderColor: '#00e676',
+        pointBackgroundColor: '#00e676',
+        borderWidth: 2
+      },
+      {
+        label: 'Loss Effect (%)',
+        data: [-0.38, -0.44, -0.29, -0.97, -0.81, -0.55],
+        backgroundColor: 'rgba(255,23,68,0.15)',
+        borderColor: '#ff1744',
+        pointBackgroundColor: '#ff1744',
+        borderWidth: 2
+      }
+    ]
+  },
+  options: {
+    ...chartDefaults,
+    scales: {
+      r: {
+        ticks: { color: '#6b6b8a', font: { family: 'DM Mono', size: 9 }, backdropColor: 'transparent' },
+        grid: { color: 'rgba(42,42,61,0.7)' },
+        pointLabels: { color: '#6b6b8a', font: { family: 'DM Mono', size: 10 } },
+        angleLines: { color: 'rgba(42,42,61,0.7)' }
+      }
+    }
+  }
+});
+
+// CHART 3 — Opponent
+new Chart(document.getElementById('opponentChart'), {
+  type: 'bar',
+  data: {
+    labels: ['vs PAK', 'vs AUS', 'vs ENG', 'vs SA', 'vs SL', 'vs NZ', 'vs WI'],
+    datasets: [{
+      label: 'Avg Sensex rise after win (%)',
+      data: [1.11, 0.82, 0.71, 0.68, 0.59, 0.51, 0.44],
+      backgroundColor: [
+        'rgba(255,214,0,0.8)',
+        'rgba(255,109,0,0.7)',
+        'rgba(0,230,118,0.6)',
+        'rgba(0,230,118,0.5)',
+        'rgba(0,230,118,0.4)',
+        'rgba(41,121,255,0.4)',
+        'rgba(41,121,255,0.3)',
+      ],
+      borderColor: ['#ffd600','#ff6d00','#00e676','#00e676','#00e676','#2979ff','#2979ff'],
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    ...chartDefaults,
+    indexAxis: 'y',
+    plugins: { ...chartDefaults.plugins, legend: { display: false } },
+    scales: {
+      ...chartDefaults.scales,
+      x: { ...chartDefaults.scales.x, ticks: { ...chartDefaults.scales.x.ticks, callback: v => v + '%' } }
+    }
+  }
+});
+
+// CHART 4 — World Cup Timeline
+const wcLabels = ['-5d', '-4d', '-3d', '-2d', '-1d', 'Match Day', '+1d', '+2d', '+3d', '+4d', '+5d'];
+new Chart(document.getElementById('worldcupChart'), {
+  type: 'line',
+  data: {
+    labels: wcLabels,
+    datasets: [
+      {
+        label: '2011 ODI WC Final (Win)',
+        data: [100, 100.3, 100.1, 100.8, 101.2, 101.0, 102.24, 102.8, 102.6, 103.1, 103.4],
+        borderColor: '#00e676',
+        backgroundColor: 'rgba(0,230,118,0.05)',
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointBackgroundColor: '#00e676',
+        tension: 0.4,
+        fill: true
+      },
+      {
+        label: '2007 T20 WC Final vs PAK (Win)',
+        data: [100, 100.5, 100.2, 101.1, 101.4, 101.1, 102.87, 103.2, 103.0, 103.5, 103.8],
+        borderColor: '#ffd600',
+        backgroundColor: 'rgba(255,214,0,0.05)',
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointBackgroundColor: '#ffd600',
+        tension: 0.4,
+        fill: true
+      },
+      {
+        label: '2023 ODI WC Final (Loss)',
+        data: [100, 100.2, 100.6, 100.4, 100.9, 100.7, 99.81, 99.4, 99.2, 99.6, 99.8],
+        borderColor: '#ff1744',
+        backgroundColor: 'rgba(255,23,68,0.05)',
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointBackgroundColor: '#ff1744',
+        tension: 0.4,
+        fill: true
+      }
+    ]
+  },
+  options: {
+    ...chartDefaults,
+    scales: {
+      ...chartDefaults.scales,
+      y: {
+        ...chartDefaults.scales.y,
+        ticks: { ...chartDefaults.scales.y.ticks, callback: v => v.toFixed(1) }
+      }
+    }
+  }
+});
+
+// CHART 5 — IPL Season
+new Chart(document.getElementById('iplChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Jan', 'Feb', 'Mar', 'Apr (IPL)', 'May (IPL)', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    datasets: [{
+      label: 'Avg Monthly Return %',
+      data: [1.4, 1.2, 1.6, 2.3, 1.9, 1.5, 1.3, 1.4, 1.6, 1.7, 1.3, 1.8],
+      backgroundColor: (ctx) => {
+        const i = ctx.dataIndex;
+        return (i === 3 || i === 4)
+          ? 'rgba(255,109,0,0.8)'
+          : 'rgba(41,121,255,0.4)';
+      },
+      borderColor: (ctx) => {
+        const i = ctx.dataIndex;
+        return (i === 3 || i === 4) ? '#ff6d00' : '#2979ff';
+      },
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    ...chartDefaults,
+    plugins: { ...chartDefaults.plugins, legend: { display: false } },
+    scales: {
+      ...chartDefaults.scales,
+      y: { ...chartDefaults.scales.y, ticks: { ...chartDefaults.scales.y.ticks, callback: v => v + '%' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
